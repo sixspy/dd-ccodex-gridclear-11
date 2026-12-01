@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 
 from audit_svc import router as audit_router
 from auth import router as auth_router
+from bids_svc import router as bids_router
 from clearing_svc import router as clearing_router
 from congestion_svc import router as congestion_router
 from db import FRONTEND, PRODUCT_META, dashboard_stats, init_db
@@ -33,6 +34,7 @@ app.add_middleware(
 for r in (
     auth_router,
     market_router,
+    bids_router,
     gates_router,
     clearing_router,
     snapshots_router,

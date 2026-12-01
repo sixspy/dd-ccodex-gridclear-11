@@ -2,6 +2,7 @@ export const bidCurvesView = `
 <section class="view bid-curves" v-if="tab===1">
   <header class="view-head"><h2>申报曲线</h2><p class="muted">机组分段报价与量价叠加</p></header>
   <select v-model.number="selectedPeriod" @change="loadBids"><option v-for="p in periods" :key="p.id" :value="p.id">{{p.period_code}}</option></select>
+  <p class="flash err" v-if="bidFlags.day_closed">交易日已闭市 · 申报曲线冻结（闭市改点互斥，改点一律 409）</p>
   <div class="bid-grid">
     <article v-for="g in bidGroups" :key="g.unit" class="bid-card">
       <h3>{{ g.unit }} <span class="fuel">{{ g.fuel }}</span></h3>
@@ -17,7 +18,7 @@ export const bidCurvesView = `
       </div>
     </article>
   </div>
-  <form v-if="canTrade" class="bid-form" @submit.prevent="submitBid">
+  <form v-if="canTrade && !bidFlags.day_closed" class="bid-form" @submit.prevent="submitBid">
     <h4>追加报价段</h4>
     <input v-model="bidForm.unit_code" placeholder="机组编码"/>
     <input v-model.number="bidForm.segment_no" type="number" min="1"/>

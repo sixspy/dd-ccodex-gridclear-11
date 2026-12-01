@@ -38,7 +38,7 @@ def ledger(authorization: AuthHeader):
     require_user(authorization)
     with connect() as conn:
         rows = conn.execute(
-            """SELECT se.*, dp.period_code, md.trade_date
+            """SELECT se.*, dp.period_code, md.trade_date, md.market_status
                FROM settlement_entries se
                JOIN delivery_periods dp ON dp.id=se.period_id
                JOIN market_days md ON md.id=dp.market_day_id

@@ -10,6 +10,7 @@ export const clearingBoardView = `
     <button class="btn ghost" v-if="canDispatch" @click="doTrialRun">试算出清</button>
     <button class="btn" v-if="canDispatch" @click="doSealLatest">封存最近快照</button>
   </div>
+  <p class="flash err" v-if="board && board.day_closed">交易日已闭市 · 申报曲线冻结，出清结果不再漂移</p>
   <div class="kpi-grid" v-if="board">
     <motion-card v-for="k in boardKpis" :key="k.label" :label="k.label" :value="k.value"/>
   </div>

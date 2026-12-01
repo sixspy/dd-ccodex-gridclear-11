@@ -94,6 +94,7 @@ createApp({
     const board = ref(null);
     const clearingRuns = ref([]);
     const bids = ref([]);
+    const bidFlags = ref({ day_closed: false, bid_editable: true, market_status: "" });
     const ledger = ref([]);
     const congestionRows = ref([]);
     const imbalanceRows = ref([]);
@@ -117,6 +118,8 @@ createApp({
       if (!board.value) return [];
       const snap = board.value.latest_snapshot;
       return [
+        { label: "交易日", value: board.value.market_status || "—" },
+        { label: "改点", value: board.value.bid_editable ? "可改点" : "禁改点" },
         { label: "申报闸", value: board.value.gate_state === "closed" ? "已关闸" : "开放" },
         { label: "边际电价", value: snap ? snap.marginal_price : "—" },
         { label: "出清量 MWh", value: snap ? snap.total_cleared_mwh : "—" },
@@ -236,7 +239,9 @@ createApp({
     }
     async function loadBids() {
       if (!selectedPeriod.value) return;
-      bids.value = (await api.bids(selectedPeriod.value)).items;
+      const r = await api.bids(selectedPeriod.value);
+      bids.value = r.items;
+      bidFlags.value = r;
     }
     async function loadLedger() {
       ledger.value = (await api.ledger()).items;
@@ -264,6 +269,15 @@ createApp({
       try {
         await api.closeGate(selectedPeriod.value);
         flashOk("申报闸已关闭");
+        await refreshAll();
+      } catch (e) {
+        flashErr(e);
+      }
+    }
+    async function closeDay(d) {
+      try {
+        await api.closeDay(d.trade_date);
+        flashOk(`交易日 ${d.trade_date} 已闭市，申报曲线冻结`);
         await refreshAll();
       } catch (e) {
         flashErr(e);
@@ -394,6 +408,8 @@ createApp({
       bids,
       bidGroups,
       bidForm,
+      bidFlags,
+      closeDay,
       ledger,
       filteredLedger,
       formalCount,

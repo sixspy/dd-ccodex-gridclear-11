@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -10,7 +11,7 @@ from models import PRODUCT, SKELETON, STUB_MODULES, TABLES
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
-DB_PATH = DATA / "gridclear.db"
+DB_PATH = Path(os.environ.get("GRIDCLEAR_DB", DATA / "gridclear.db"))
 FIXTURES = ROOT / "fixtures"
 FRONTEND = ROOT / "frontend"
 
@@ -23,7 +24,7 @@ PRODUCT_META: dict[str, Any] = {
 
 
 def connect() -> sqlite3.Connection:
-    DATA.mkdir(parents=True, exist_ok=True)
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH, timeout=30)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys=ON")
@@ -56,7 +57,9 @@ CREATE TABLE IF NOT EXISTS market_days(
   market_status TEXT NOT NULL,
   bid_deadline TEXT NOT NULL,
   remark TEXT,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  closed_at TEXT,
+  closed_by TEXT
 );
 
 CREATE TABLE IF NOT EXISTS delivery_periods(
@@ -385,9 +388,19 @@ def seed_gate_rows(conn: sqlite3.Connection) -> None:
         )
 
 
+def _migrate(conn: sqlite3.Connection) -> None:
+    """线上库就地补列（gridclear-11：交易日关闭戳）。"""
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(market_days)")}
+    if "closed_at" not in cols:
+        conn.execute("ALTER TABLE market_days ADD COLUMN closed_at TEXT")
+    if "closed_by" not in cols:
+        conn.execute("ALTER TABLE market_days ADD COLUMN closed_by TEXT")
+
+
 def init_db() -> None:
     with connect() as conn:
         conn.executescript(SCHEMA)
+        _migrate(conn)
         seed_users(conn)
         seed_market(conn)
         seed_participants_and_units(conn)
